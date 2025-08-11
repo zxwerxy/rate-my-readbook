@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rating Buku</title>
+  <style>
+    body{font-family:Arial,Helvetica,sans-serif;background:#f5f5f5;margin:0;padding:20px;color:#333}
+    h1{text-align:center;margin-bottom:2rem}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px}
+    .card{background:#fff;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.1);overflow:hidden;padding:16px;display:flex;flex-direction:column;align-items:center;text-align:center}
+    .card img{width:100%;max-height:300px;object-fit:cover;border-radius:8px}
+    .card h2{font-size:1.1rem;margin:12px 0 8px}
+    .stars{display:flex;cursor:pointer;font-size:1.6rem}
+    .star{padding:0 2px;transition:transform .1s}
+    .star:hover{transform:scale(1.2)}
+    .star.hovered,.star.selected{color:gold}
+    .summary{margin-top:8px;font-size:.9rem;color:#555}
+  </style>
+</head>
+<body>
+  <h1>Rating Buku</h1>
+  <div class="grid" id="bookGrid"></div>
+
+  <script>
+    const books=[
+      {id:'bumi',title:'Bumi – Tere Liye',cover:'https://via.placeholder.com/200x300?text=Bumi'},
+      {id:'hujan',title:'Hujan – Tere Liye',cover:'https://via.placeholder.com/200x300?text=Hujan'},
+      {id:'narnia',title:'The Chronicles of Narnia',cover:'https://via.placeholder.com/200x300?text=Narnia'},
+      {id:'pride',title:'Pride and Prejudice',cover:'https://via.placeholder.com/200x300?text=Pride+%26+Prejudice'},
+      {id:'harry',title:"Harry Potter & the Philosopher’s Stone",cover:'https://via.placeholder.com/200x300?text=Harry+Potter'}
+    ];
+
+    function getStored(id){
+      const raw=localStorage.getItem('rating_'+id);
+      if(!raw) return {score:0,count:0};
+      const [score,count]=raw.split('|').map(Number);
+      return {score,count};
+    }
+
+    function saveRating(id,val){
+      const prev=getStored(id);
+      const newCount=prev.count+1;
+      const newScore=((prev.score*prev.count)+val)/newCount;
+      localStorage.setItem('rating_'+id,`${newScore}|${newCount}`);
+      return {score:newScore,count:newCount};
+    }
+
+    function render(){
+      const grid=document.getElementById('bookGrid');
+      books.forEach(b=>{
+        const {score,count}=getStored(b.id);
+        const card=document.createElement('div');
+        card.className='card';
+        card.innerHTML=`<img src="${b.cover}" alt="Cover ${b.title}">
+          <h2>${b.title}</h2>
+          <div class="stars" data-id="${b.id}">
+            ${[1,2,3,4,5].map(n=>`<span class="star" data-val="${n}">&#9733;</span>`).join('')}
+          </div>
+          <div class="summary" id="sum-${b.id}"></div>`;
+        grid.appendChild(card);
+        updateSummary(b.id,score,count);
+      });
+      attachEvents();
+    }
+
+    function updateSummary(id,score,count){
+      const sum=document.getElementById('sum-'+id);
+      sum.textContent=`Rating: ${score.toFixed(1)}/5 (${count} suara)`;
+      const stars=sum.previousElementSibling.querySelectorAll('.star');
+      stars.forEach(s=>s.classList.toggle('selected',s.dataset.val<=Math.round(score)));
+    }
+
+    function attachEvents(){
+      document.querySelectorAll('.stars').forEach(group=>{
+        const id=group.dataset.id;
+        const stars=group.querySelectorAll('.star');
+        stars.forEach(star=>{
+          star.addEventListener('mouseenter',()=>highlight(stars,star.dataset.val));
+          star.addEventListener('mouseleave',()=>clearHighlight(stars));
+          star.addEventListener('click',()=>{
+            const {score,count}=saveRating(id,parseInt(star.dataset.val));
+            updateSummary(id,score,count);
+          });
+        });
+      });
+    }
+
+    function highlight(stars,val){stars.forEach(s=>s.classList.toggle('hovered',s.dataset.val<=val));}
+    function clearHighlight(stars){stars.forEach(s=>s.classList.remove('hovered'));}
+
+    render();
+  </script>
+</body>
+</html>
